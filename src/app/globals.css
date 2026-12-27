@@ -1,0 +1,510 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-serif: var(--font-lora), "Georgia", serif;
+  --font-sans: var(--font-quicksand), system-ui, -apple-system, sans-serif;
+  --font-hand: var(--font-caveat), "Comic Sans MS", cursive;
+}
+
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  background-color: #f3eadf;
+}
+
+/* Interactive SVG object polish */
+.room-hotspot {
+  cursor: pointer;
+  outline: none;
+  transition:
+    filter 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.room-hotspot:hover {
+  filter: drop-shadow(0 0 10px rgba(246, 214, 152, 0.58));
+}
+
+.room-hotspot-night:hover {
+  filter: drop-shadow(0 0 14px rgba(255, 223, 166, 0.55));
+}
+
+.room-hotspot:focus-visible {
+  filter: drop-shadow(0 0 14px rgba(214, 152, 92, 0.85));
+}
+
+.room-hotspot:active {
+  transform: scale(0.992);
+}
+
+/* Smooth ambient transitions on SVG fills/opacities */
+.ambient-transition {
+  transition:
+    fill 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    stroke 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 800ms cubic-bezier(0.22, 1, 0.36, 1),
+    stop-color 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lamp-transition {
+  transition:
+    opacity 600ms cubic-bezier(0.22, 1, 0.36, 1),
+    fill 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Clouds drifting softly */
+@keyframes driftSlow {
+  0% {
+    transform: translateX(-34px);
+  }
+  50% {
+    transform: translateX(34px);
+  }
+  100% {
+    transform: translateX(-34px);
+  }
+}
+
+@keyframes driftMedium {
+  0% {
+    transform: translateX(28px);
+  }
+  50% {
+    transform: translateX(-30px);
+  }
+  100% {
+    transform: translateX(28px);
+  }
+}
+
+.cloud-drift-slow {
+  animation: driftSlow 34s ease-in-out infinite;
+}
+
+.cloud-drift-medium {
+  animation: driftMedium 26s ease-in-out infinite;
+}
+
+/* Rain streaks falling diagonally inside window pane */
+@keyframes rainFall {
+  0% {
+    transform: translate(18px, -110px);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.72;
+  }
+  82% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate(-24px, 310px);
+    opacity: 0;
+  }
+}
+
+.rain-streak {
+  animation-name: rainFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+/* Curtain subtle sway */
+@keyframes curtainSway {
+  0%,
+  100% {
+    transform: rotate(0deg) skewX(0deg);
+  }
+  50% {
+    transform: rotate(0.9deg) skewX(-0.8deg);
+  }
+}
+
+.curtain-sway-left {
+  transform-box: fill-box;
+  transform-origin: top left;
+  animation: curtainSway 7.5s ease-in-out infinite;
+}
+
+.curtain-sway-right {
+  transform-box: fill-box;
+  transform-origin: top right;
+  animation: curtainSway 8.2s ease-in-out infinite reverse;
+}
+
+/* Twinkling stars */
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+.star-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: twinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+/* Gentle steam curls rising */
+@keyframes steamRise {
+  0% {
+    transform: translate(0px, 8px) scaleX(0.92);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.78;
+  }
+  52% {
+    transform: translate(-4px, -22px) scaleX(1.06);
+    opacity: 0.62;
+  }
+  85% {
+    transform: translate(5px, -54px) scaleX(1.14);
+    opacity: 0.22;
+  }
+  100% {
+    transform: translate(-2px, -74px) scaleX(1.18);
+    opacity: 0;
+  }
+}
+
+.steam-curl {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation-name: steamRise;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+/* Subtle kettle lid simmer wobble */
+@keyframes lidSimmer {
+  0%,
+  88%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  91% {
+    transform: translateY(-1.4px) rotate(-1.5deg);
+  }
+  94% {
+    transform: translateY(-0.5px) rotate(1.2deg);
+  }
+  97% {
+    transform: translateY(-1px) rotate(-0.6deg);
+  }
+}
+
+.kettle-lid-simmer {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: lidSimmer 2.8s ease-in-out infinite;
+}
+
+/* Vinyl spin with seamless pause */
+@keyframes spinRecord {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vinyl-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spinRecord 4.2s linear infinite;
+}
+
+.vinyl-spin-paused {
+  animation-play-state: paused;
+}
+
+/* Vinyl tonearm pivot */
+.tonearm-pivot {
+  transform-box: view-box;
+  transform-origin: 1094px 552px;
+  transition: transform 700ms cubic-bezier(0.34, 1.26, 0.64, 1);
+}
+
+/* Floating music notes */
+@keyframes floatNote {
+  0% {
+    transform: translate(0px, 6px) scale(0.75) rotate(-8deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  60% {
+    transform: translate(12px, -36px) scale(1) rotate(9deg);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate(-6px, -84px) scale(1.08) rotate(-6deg);
+    opacity: 0;
+  }
+}
+
+.music-note {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: floatNote;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+/* Gentle lamp warmth breathing */
+@keyframes lampBreath {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
+.lamp-glow-breath {
+  animation: lampBreath 5.5s ease-in-out infinite;
+}
+
+/* Pull-chain tug animation */
+@keyframes pullChainTug {
+  0% {
+    transform: translateY(0px);
+  }
+  40% {
+    transform: translateY(8px);
+  }
+  72% {
+    transform: translateY(-2px);
+  }
+  100% {
+    transform: translateY(0px);
+  }
+}
+
+.pull-chain-tug {
+  animation: pullChainTug 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Sun halo slow pulse */
+@keyframes sunPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.42;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.56;
+  }
+}
+
+.sun-halo-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sunPulse 7s ease-in-out infinite;
+}
+
+/* Subtle notebook corner hover lift */
+.notebook-page-corner {
+  transform-box: fill-box;
+  transform-origin: bottom right;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.room-hotspot:hover .notebook-page-corner {
+  transform: scale(1.16) rotate(-2deg);
+}
+
+/* Tooltip fade */
+@keyframes tooltipIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -100%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -100%) scale(1);
+  }
+}
+
+.tooltip-bubble {
+  animation: tooltipIn 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Modal animations */
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cardFloatIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-backdrop {
+  animation: backdropFadeIn 220ms ease-out forwards;
+}
+
+.modal-card {
+  animation: cardFloatIn 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Subtle plant sway */
+@keyframes plantSway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(1.6deg);
+  }
+}
+
+.plant-sway {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: plantSway 6.5s ease-in-out infinite;
+}
+
+/* Fairy lights gentle warm shimmer */
+@keyframes fairyTwinkle {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.fairy-bulb {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: fairyTwinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+/* Sleeping cat gentle breathing */
+@keyframes catBreathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.022, 1.045);
+  }
+}
+
+.cat-breathe {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: catBreathe 4.2s ease-in-out infinite;
+}
+
+/* Cat cozy stretch/perk when clicked */
+@keyframes catStretch {
+  0% {
+    transform: scale(1, 1) translateY(0px);
+  }
+  30% {
+    transform: scale(1.06, 0.94) translateY(1px);
+  }
+  65% {
+    transform: scale(0.98, 1.07) translateY(-2px);
+  }
+  100% {
+    transform: scale(1, 1) translateY(0px);
+  }
+}
+
+.cat-stretch {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: catStretch 680ms cubic-bezier(0.34, 1.28, 0.64, 1);
+}
+
+/* Tiny floating sleep zzz / purr drift */
+@keyframes zzzFloat {
+  0% {
+    transform: translate(0px, 4px) scale(0.8);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate(8px, -26px) scale(1.06);
+    opacity: 0;
+  }
+}
+
+.cat-zzz {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: zzzFloat;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .cloud-drift-slow,
+  .cloud-drift-medium,
+  .rain-streak,
+  .curtain-sway-left,
+  .curtain-sway-right,
+  .star-twinkle,
+  .steam-curl,
+  .kettle-lid-simmer,
+  .vinyl-spin,
+  .music-note,
+  .lamp-glow-breath,
+  .sun-halo-pulse,
+  .plant-sway,
+  .fairy-bulb,
+  .cat-breathe,
+  .cat-zzz {
+    animation: none !important;
+  }
+}
