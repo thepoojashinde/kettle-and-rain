@@ -591,6 +591,43 @@ export class RoomAudioEngine {
     return this.purrRunning;
   }
 
+  public playTimerChime(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    const now = ctx.currentTime;
+
+    const notes = [523.25, 659.25, 783.99];
+    notes.forEach((freq, idx) => {
+      const start = now + idx * 0.24;
+      const osc = ctx.createOscillator();
+      const overtone = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const overGain = ctx.createGain();
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, start);
+      overtone.type = "triangle";
+      overtone.frequency.setValueAtTime(freq * 2, start);
+
+      overGain.gain.setValueAtTime(0.08, start);
+      overGain.gain.exponentialRampToValueAtTime(0.001, start + 1.4);
+
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.11 - idx * 0.015, start + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 3.2);
+
+      osc.connect(gain);
+      overtone.connect(overGain);
+      overGain.connect(gain);
+      gain.connect(this.masterGain!);
+
+      osc.start(start);
+      overtone.start(start);
+      osc.stop(start + 3.3);
+      overtone.stop(start + 3.3);
+    });
+  }
+
   public dispose(): void {
     if (this.chordTimer !== null) {
       window.clearInterval(this.chordTimer);

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import type { InteractiveTarget, LampLevel, WindowMood } from "@/types/room";
 
 interface RoomSceneProps {
@@ -170,6 +170,18 @@ export function RoomScene({
   const deskPoolOpacity = lampLevel === 0 ? 0 : lampLevel === 1 ? 0.56 : 0.9;
   const fairyOpacity = isNight ? 1 : isRainy ? 0.88 : 0.45;
 
+  const [isCompactViewport, setIsCompactViewport] = useState(false);
+
+  useEffect(() => {
+    const checkViewport = () => {
+      const ratio = window.innerWidth / Math.max(1, window.innerHeight);
+      setIsCompactViewport(window.innerWidth < 768 || ratio < 1.18);
+    };
+    checkViewport();
+    window.addEventListener("resize", checkViewport);
+    return () => window.removeEventListener("resize", checkViewport);
+  }, []);
+
   const backdropColor = isNight
     ? "#24253B"
     : isRainy
@@ -189,11 +201,18 @@ export function RoomScene({
   return (
     <div
       className="relative flex h-full w-full items-center justify-center overflow-hidden transition-colors duration-1000"
-      style={{ backgroundColor: backdropColor }}
+      style={{
+        backgroundColor: backdropColor,
+        backgroundImage: isNight
+          ? "linear-gradient(to bottom, #454155 0%, #332F42 66%, #4A3528 66%, #2F2119 100%)"
+          : isRainy
+            ? "linear-gradient(to bottom, #CBC5BA 0%, #ADA59A 66%, #9E734B 66%, #5D4230 100%)"
+            : "linear-gradient(to bottom, #F6ECDD 0%, #E3CFBA 66%, #C3986B 66%, #6F4F37 100%)",
+      }}
     >
       <svg
-        viewBox="0 0 1440 900"
-        preserveAspectRatio="xMidYMid slice"
+        viewBox={isCompactViewport ? "220 42 1030 768" : "0 0 1440 900"}
+        preserveAspectRatio={isCompactViewport ? "xMidYMid meet" : "xMidYMid slice"}
         className="h-full w-full select-none"
         role="img"
         aria-label="Hand-drawn cozy illustrated desk corner with an arched window, warm fairy lights, sleeping cat, desk lamp, steaming kettle, stacked books, open notebook, and vinyl record player"
@@ -1919,7 +1938,7 @@ export function RoomScene({
 
       {/* Tiny quiet corner wordmark */}
       <div
-        className={`pointer-events-none fixed bottom-5 left-6 z-30 text-[16px] tracking-[0.04em] transition-opacity duration-500 ${
+        className={`pointer-events-none fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-4 z-30 text-[16px] tracking-[0.04em] transition-opacity duration-500 sm:left-6 ${
           isUiHidden ? "opacity-0" : "opacity-65"
         } ${isNight ? "text-[#EFE5D5]" : "text-[#5D4738]"}`}
         style={{ fontFamily: "var(--font-caveat), cursive" }}

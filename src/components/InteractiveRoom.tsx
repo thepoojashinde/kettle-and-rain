@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Music2, Timer } from "lucide-react";
 import { RoomAudioEngine } from "@/lib/audio";
+import {
+  DEFAULT_SPOTIFY_EMBED,
+  parseSpotifyLink,
+  type SpotifyEmbedConfig,
+} from "@/lib/spotifyEmbed";
 import type {
   InteractiveTarget,
   LampLevel,
@@ -10,9 +16,12 @@ import type {
 } from "@/types/room";
 import { FloatingControlPill } from "./FloatingControlPill";
 import { NotebookModal } from "./NotebookModal";
+import { formatCountdown, PomodoroPanel } from "./PomodoroPanel";
 import { RoomScene } from "./RoomScene";
+import { SpotifyPanel } from "./SpotifyPanel";
 
 const NOTE_STORAGE_KEY = "kettle-and-rain.daily-line";
+const SPOTIFY_STORAGE_KEY = "kettle-and-rain.spotify";
 const MOOD_CYCLE: WindowMood[] = ["sunny", "rainy", "night"];
 
 function getTooltipLabel(
@@ -57,10 +66,27 @@ export function InteractiveRoom() {
   const [isCatPurring, setIsCatPurring] = useState(false);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
 
+  // Clean corner toggle panels (mutually exclusive)
+  const [openPanel, setOpenPanel] = useState<"spotify" | "pomodoro" | null>(
+    null
+  );
+
+  // Spotify embed config
+  const [spotifyConfig, setSpotifyConfig] = useState<SpotifyEmbedConfig>(
+    DEFAULT_SPOTIFY_EMBED
+  );
+
+  // Pomodoro timer state
+  const [timerLabel, setTimerLabel] = useState("Focus");
+  const [timerTotalSeconds, setTimerTotalSeconds] = useState(25 * 60);
+  const [timerRemaining, setTimerRemaining] = useState(25 * 60);
+  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [isTimerComplete, setIsTimerComplete] = useState(false);
+  const [chimeEnabled, setChimeEnabled] = useState(true);
+
   const audioRef = useRef<RoomAudioEngine | null>(null);
   const purrUiTimerRef = useRef<number | null>(null);
 
-  // Lazy-create the Web Audio engine only on the client
   const getAudio = useCallback((): RoomAudioEngine => {
     if (!audioRef.current) {
       audioRef.current = new RoomAudioEngine();
@@ -68,7 +94,6 @@ export function InteractiveRoom() {
     return audioRef.current;
   }, []);
 
-  // Unlock AudioContext on first user gesture and gently sync rain if active
   const unlockAudio = useCallback((): RoomAudioEngine => {
     const audio = getAudio();
     audio.ensureContext();
@@ -78,17 +103,53 @@ export function InteractiveRoom() {
     return audio;
   }, [getAudio, windowMood]);
 
-  // Load saved 1-line thought from localStorage after mount
+  // Restore saved notebook line and custom Spotify playlist from localStorage
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(NOTE_STORAGE_KEY);
-      if (saved) {
-        setNoteText(saved);
+      const savedNote = window.localStorage.getItem(NOTE_STORAGE_KEY);
+      if (savedNote) setNoteText(savedNote);
+
+      const savedSpotify = window.localStorage.getItem(SPOTIFY_STORAGE_KEY);
+      if (savedSpotify) {
+        const parsed = parseSpotifyLink(savedSpotify);
+        if (parsed) setSpotifyConfig(parsed);
       }
     } catch {
       // Ignore storage access errors in private browsing modes
     }
   }, []);
+
+  // Pomodoro countdown interval
+  useEffect(() => {
+    if (!isTimerRunning) return;
+
+    const interval = window.setInterval(() => {
+      setTimerRemaining((prev) => {
+        if (prev <= 1) {
+          setIsTimerRunning(false);
+          setIsTimerComplete(true);
+          if (chimeEnabled) {
+            getAudio().playTimerChime();
+          }
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => window.clearInterval(interval);
+  }, [chimeEnabled, getAudio, isTimerRunning]);
+
+  // Gently mirror running timer in browser tab title
+  useEffect(() => {
+    if (isTimerRunning) {
+      document.title = `${formatCountdown(timerRemaining)} • Kettle & Rain`;
+    } else if (isTimerComplete) {
+      document.title = "Done • Kettle & Rain";
+    } else {
+      document.title = "Kettle & Rain — A Quiet Desk";
+    }
+  }, [isTimerComplete, isTimerRunning, timerRemaining]);
 
   // Clean up audio context on unmount
   useEffect(() => {
@@ -229,6 +290,7 @@ export function InteractiveRoom() {
     const audio = unlockAudio();
     audio.playCue("page");
     setTooltip(null);
+    setOpenPanel(null);
     setIsNotebookOpen(true);
   }, [unlockAudio]);
 
@@ -245,13 +307,54 @@ export function InteractiveRoom() {
     }
   }, []);
 
+  const handleChangeSpotify = useCallback((next: SpotifyEmbedConfig) => {
+    setSpotifyConfig(next);
+    try {
+      if (
+        next.id === DEFAULT_SPOTIFY_EMBED.id &&
+        next.type === DEFAULT_SPOTIFY_EMBED.type
+      ) {
+        window.localStorage.removeItem(SPOTIFY_STORAGE_KEY);
+      } else {
+        window.localStorage.setItem(SPOTIFY_STORAGE_KEY, next.openUrl);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
+
+  const handleSelectPreset = useCallback((label: string, minutes: number) => {
+    const secs = minutes * 60;
+    setTimerLabel(label);
+    setTimerTotalSeconds(secs);
+    setTimerRemaining(secs);
+    setIsTimerRunning(false);
+    setIsTimerComplete(false);
+  }, []);
+
+  const handleToggleTimerRun = useCallback(() => {
+    getAudio().ensureContext();
+    setIsTimerRunning((prev) => {
+      if (!prev && isTimerComplete) {
+        setTimerRemaining(timerTotalSeconds);
+        setIsTimerComplete(false);
+      }
+      return !prev;
+    });
+  }, [getAudio, isTimerComplete, timerTotalSeconds]);
+
+  const handleResetTimer = useCallback(() => {
+    setIsTimerRunning(false);
+    setIsTimerComplete(false);
+    setTimerRemaining(timerTotalSeconds);
+  }, [timerTotalSeconds]);
+
   const handleToggleMute = useCallback(() => {
     const audio = getAudio();
     audio.ensureContext();
     setIsMuted((prev) => {
       const next = !prev;
       audio.setMuted(next);
-      // Sync current rain ambiance if the user unmutes while it's raining
       if (!next && windowMood === "rainy") {
         audio.setRain(true);
       }
@@ -261,6 +364,7 @@ export function InteractiveRoom() {
 
   const handleToggleUiHidden = useCallback(() => {
     setTooltip(null);
+    setOpenPanel(null);
     setIsUiHidden((prev) => !prev);
   }, []);
 
@@ -325,9 +429,19 @@ export function InteractiveRoom() {
   }, []);
 
   const isNight = windowMood === "night";
+  const isTimerActive =
+    isTimerRunning || isTimerComplete || timerRemaining < timerTotalSeconds;
+
+  const pillSurface = isNight
+    ? "border-[#EAE0D0]/20 bg-[#232740]/62 text-[#F2E9DB] hover:bg-[#2A2F4C]/80"
+    : "border-[#5D4637]/16 bg-[#FCF7EE]/75 text-[#4E3B2E] hover:bg-[#FCF7EE]/92";
+
+  const pillActive = isNight
+    ? "border-[#E2C289]/55 bg-[#2A2F4C]/88 text-[#FCEAC6]"
+    : "border-[#8A9C84]/65 bg-[#E8EFE6]/92 text-[#3B4A38]";
 
   return (
-    <main className="relative h-dvh w-screen overflow-hidden">
+    <main className="relative h-dvh w-full overflow-hidden overflow-x-hidden">
       <RoomScene
         windowMood={windowMood}
         lampLevel={lampLevel}
@@ -349,6 +463,47 @@ export function InteractiveRoom() {
         onLeaveTarget={handleLeaveTarget}
       />
 
+      {/* Minimal top-right corner toggle buttons: Spotify + Pomodoro */}
+      {!isUiHidden && (
+        <div className="fixed right-4 top-[max(0.9rem,env(safe-area-inset-top))] z-40 flex items-center gap-2 sm:right-5 sm:top-5">
+          <button
+            type="button"
+            onClick={() =>
+              setOpenPanel((prev) => (prev === "spotify" ? null : "spotify"))
+            }
+            aria-expanded={openPanel === "spotify"}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[12.5px] font-medium backdrop-blur-md shadow-[0_6px_20px_rgba(32,22,14,0.08)] transition ${
+              openPanel === "spotify" ? pillActive : pillSurface
+            }`}
+          >
+            <Music2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
+            <span>Spotify</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              setOpenPanel((prev) => (prev === "pomodoro" ? null : "pomodoro"))
+            }
+            aria-expanded={openPanel === "pomodoro"}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[12.5px] font-medium tabular-nums backdrop-blur-md shadow-[0_6px_20px_rgba(32,22,14,0.08)] transition ${
+              openPanel === "pomodoro" || isTimerRunning
+                ? pillActive
+                : pillSurface
+            }`}
+          >
+            <Timer className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
+            <span>
+              {isTimerActive && openPanel !== "pomodoro"
+                ? isTimerComplete
+                  ? "Done"
+                  : formatCountdown(timerRemaining)
+                : "Pomodoro"}
+            </span>
+          </button>
+        </div>
+      )}
+
       {/* Minimalist handwritten tooltip */}
       {tooltip && !isUiHidden && !isNotebookOpen && (
         <div
@@ -366,6 +521,32 @@ export function InteractiveRoom() {
           {tooltip.label}
         </div>
       )}
+
+      {/* Always-mounted Spotify panel (hidden via CSS when closed so audio continues!) */}
+      <SpotifyPanel
+        isOpen={openPanel === "spotify" && !isUiHidden}
+        isNight={isNight}
+        config={spotifyConfig}
+        onChangeConfig={handleChangeSpotify}
+        onClose={() => setOpenPanel(null)}
+      />
+
+      {/* Clean Pomodoro toggle panel */}
+      <PomodoroPanel
+        isOpen={openPanel === "pomodoro" && !isUiHidden}
+        isNight={isNight}
+        activeLabel={timerLabel}
+        remainingSeconds={timerRemaining}
+        totalSeconds={timerTotalSeconds}
+        isRunning={isTimerRunning}
+        isComplete={isTimerComplete}
+        chimeEnabled={chimeEnabled}
+        onSelectPreset={handleSelectPreset}
+        onToggleRun={handleToggleTimerRun}
+        onReset={handleResetTimer}
+        onToggleChime={() => setChimeEnabled((prev) => !prev)}
+        onClose={() => setOpenPanel(null)}
+      />
 
       <FloatingControlPill
         isMuted={isMuted}
